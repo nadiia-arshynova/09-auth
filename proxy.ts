@@ -48,22 +48,18 @@ export async function proxy(request: NextRequest) {
   let response: NextResponse;
 
   if (isAuthenticated && isPublicRoute) {
-    response = NextResponse.redirect(new URL('/profile', request.url));
+    response = NextResponse.redirect(new URL('/', request.url));
   } else if (!isAuthenticated && isPrivateRoute) {
     response = NextResponse.redirect(new URL('/sign-in', request.url));
   } else if (refreshedCookies.length > 0) {
-    // Передаємо оновлені токени й у поточний запит, щоб серверні
-    // компоненти (наприклад, getMe на сторінці профілю) вже бачили їх.
-    refreshedCookies.forEach(({ name, value }) =>
-      request.cookies.set(name, value)
-    );
-    response = NextResponse.next({
-      request: { headers: request.headers },
-    });
+    // Сесію оновлено: повертаємо браузер на ту саму сторінку,
+    // щоб наступний запит уже прийшов з новими токенами.
+    response = NextResponse.redirect(request.nextUrl);
   } else {
     response = NextResponse.next();
   }
 
+  // Оновлені токени встановлюємо лише у відповідь.
   refreshedCookies.forEach(({ name, value, ...options }) =>
     response.cookies.set(name, value, options)
   );
